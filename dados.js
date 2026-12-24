@@ -15,5 +15,5 @@ const RIFA = {
 
   // Números marcados pela página de admin (admin.html)
   reservados: [],
-  pagos: [],
+  pagos: [1, 2, 3],
 };
