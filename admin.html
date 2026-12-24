@@ -332,8 +332,11 @@
     document.getElementById("statReservadoValor").textContent = fmt(reservados.size * RIFA.preco) + " a receber";
     const livres = RIFA.totalNumeros - pagos.size - reservados.size;
     document.getElementById("statLivres").textContent = livres;
-    const pct = Math.round(((pagos.size + reservados.size) / RIFA.totalNumeros) * 100);
-    document.getElementById("statPct").textContent = pct + "% vendido";
+    const pctExato = ((pagos.size + reservados.size) / RIFA.totalNumeros) * 100;
+    const pctTexto = pctExato === 0 ? "0%"
+      : pctExato < 10 ? pctExato.toFixed(1).replace(".", ",") + "%"
+      : Math.round(pctExato) + "%";
+    document.getElementById("statPct").textContent = pctTexto + " vendido";
   }
 
   function atualizarSavebar() {

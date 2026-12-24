@@ -348,10 +348,15 @@
   document.getElementById("totalNumeros").textContent = RIFA.totalNumeros;
 
   const ocupados = reservados.size + pagos.size;
-  const pct = Math.round((ocupados / RIFA.totalNumeros) * 100);
+  const pctExato = (ocupados / RIFA.totalNumeros) * 100;
+  const pctTexto = pctExato === 0 ? "0%"
+    : pctExato < 10 ? pctExato.toFixed(1).replace(".", ",") + "%"
+    : Math.round(pctExato) + "%";
   document.getElementById("vendidos").textContent = ocupados;
-  document.getElementById("pct").textContent = pct + "%";
-  requestAnimationFrame(() => document.getElementById("barra").style.width = pct + "%");
+  document.getElementById("pct").textContent = pctTexto;
+  requestAnimationFrame(() =>
+    document.getElementById("barra").style.width =
+      (ocupados > 0 ? Math.max(pctExato, 1.5) : 0) + "%");
 
   if (RIFA.chavePix) {
     document.getElementById("pixBox").hidden = false;
