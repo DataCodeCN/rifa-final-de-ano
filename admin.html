@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin — Rifa GB</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root {
+    --bg: #0c0f14; --surface: #151a22; --surface-2: #1c232e; --border: #262f3d;
+    --text: #f2f4f8; --muted: #9aa6b5; --gold: #f5b83d; --gold-2: #ffd97a;
+    --green: #22c55e; --orange: #f59e0b; --red: #ef4444; --radius: 14px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg); color: var(--text); padding-bottom: 130px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+  header { padding: 28px 0 18px; text-align: center; border-bottom: 1px solid var(--border); }
+  .badge {
+    display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .14em;
+    text-transform: uppercase; color: var(--gold);
+    border: 1px solid rgba(245,184,61,.45); padding: 5px 12px; border-radius: 999px; margin-bottom: 12px;
+  }
+  h1 { font-size: 28px; font-weight: 800; }
+  .sub { color: var(--muted); font-size: 14px; margin-top: 6px; line-height: 1.55; }
+
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 6px; }
+  .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 10px; text-align: center; }
+  .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .stat .value { font-size: 22px; font-weight: 800; margin-top: 3px; }
+  .stat .extra { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .stat.pago .value { color: var(--green); }
+  .stat.reservado .value { color: var(--orange); }
+
+  .token-box {
+    margin: 18px 0; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px;
+  }
+  .token-box h2 { font-size: 16px; margin-bottom: 6px; }
+  .token-box p { color: var(--muted); font-size: 13px; line-height: 1.55; margin-bottom: 12px; }
+  .token-row { display: flex; gap: 8px; }
+  .token-row input {
+    flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 11px 14px; font-size: 14px; outline: none;
+  }
+  .token-row input:focus { border-color: var(--gold); }
+  .token-ok { color: var(--green); font-size: 13px; font-weight: 700; margin-top: 10px; display: none; }
+
+  .toolbar {
+    position: sticky; top: 0; z-index: 20; background: rgba(12,15,20,.92);
+    backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 0;
+  }
+  .search-row { display: flex; gap: 8px; }
+  .search-row input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 11px 14px; font-size: 15px; outline: none;
+  }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer; white-space: nowrap;
+  }
+  .btn-gold { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: #231a02; border: none; }
+
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; padding: 16px 0 4px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .dot { width: 13px; height: 13px; border-radius: 4px; display: inline-block; }
+  .dot.livre { background: var(--surface-2); border: 1px solid var(--border); }
+  .dot.reservado { background: var(--orange); }
+  .dot.pago { background: var(--green); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; padding: 16px 0 8px; }
+  .num {
+    aspect-ratio: 1.25; display: flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    font-size: 15px; font-weight: 700; cursor: pointer; user-select: none; color: var(--text);
+    transition: transform .08s ease, background .15s ease;
+  }
+  .num:active { transform: scale(.94); }
+  .num.reservado { background: rgba(245,158,11,.2); color: var(--orange); border-color: rgba(245,158,11,.55); }
+  .num.pago { background: rgba(34,197,94,.18); color: var(--green); border-color: rgba(34,197,94,.55); }
+  .num.destaque { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+
+  .savebar {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: rgba(16,20,27,.96); backdrop-filter: blur(12px); border-top: 1px solid var(--border);
+  }
+  .savebar .wrap { padding-top: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .save-row { display: flex; align-items: center; gap: 12px; }
+  .save-info { flex: 1; font-size: 13px; color: var(--muted); line-height: 1.45; }
+  .save-info strong { color: var(--text); }
+  .btn-save {
+    background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: #231a02; border: none;
+    border-radius: 12px; padding: 15px 22px; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .btn-save:disabled { opacity: .45; cursor: not-allowed; }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 140px; transform: translate(-50%, 20px);
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    padding: 11px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 40;
+    max-width: 92vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="badge">🔐 Área do organizador</div>
+    <h1>Admin — Rifa GB</h1>
+    <p class="sub">Toque num número para alternar:<br>
+    <strong>livre → reservado → pago → livre</strong><br>
+    Depois toque em <strong>Salvar</strong> para atualizar o site.</p>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="stats">
+    <div class="stat pago">
+      <div class="label">Pagos</div>
+      <div class="value" id="statPagos">0</div>
+      <div class="extra" id="statArrecadado">R$ 0,00</div>
+    </div>
+    <div class="stat reservado">
+      <div class="label">Reservados</div>
+      <div class="value" id="statReservados">0</div>
+      <div class="extra" id="statReservadoValor">R$ 0,00</div>
+    </div>
+    <div class="stat">
+      <div class="label">Livres</div>
+      <div class="value" id="statLivres">500</div>
+      <div class="extra" id="statPct">0% vendido</div>
+    </div>
+  </div>
+
+  <section class="token-box" id="tokenBox">
+    <h2>🔑 Chave de acesso</h2>
+    <p>Cole aqui a chave de acesso do GitHub (token) que o organizador te passou.
+    Ela fica salva só neste celular e é usada para atualizar o site quando você tocar em Salvar.</p>
+    <div class="token-row">
+      <input id="tokenInput" type="password" placeholder="github_pat_..." autocomplete="off">
+      <button class="btn btn-gold" id="btnSalvarToken">Guardar</button>
+    </div>
+    <div class="token-ok" id="tokenOk">✅ Chave guardada neste aparelho.</div>
+  </section>
+
+  <div class="toolbar">
+    <div class="search-row">
+      <input id="busca" type="number" inputmode="numeric" placeholder="Buscar número (ex.: 123)">
+      <button class="btn" id="btnBuscar">Buscar</button>
+    </div>
+  </div>
+
+  <div class="legend">
+    <span><i class="dot livre"></i> Livre</span>
+    <span><i class="dot reservado"></i> Reservado</span>
+    <span><i class="dot pago"></i> Pago</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="savebar">
+  <div class="wrap">
+    <div class="save-row">
+      <div class="save-info" id="saveInfo">Nenhuma alteração pendente.</div>
+      <button class="btn-save" id="btnSalvar" disabled>Salvar</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="dados.js"></script>
+<script>
+  const OWNER = "DataCodeCN";
+  const REPO = "rifa-gb";
+  const ARQUIVO = "dados.js";
+  const API = "https://api.github.com/repos/" + OWNER + "/" + REPO + "/contents/" + ARQUIVO;
+
+  const fmt = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const pad = n => String(n).padStart(3, "0");
+
+  let reservados = new Set(RIFA.reservados);
+  let pagos = new Set(RIFA.pagos);
+  let alteracoes = 0;
+  let shaAtual = null;
+
+  const grid = document.getElementById("grid");
+  const botoes = new Map();
+
+  function estado(n) {
+    if (pagos.has(n)) return "pago";
+    if (reservados.has(n)) return "reservado";
+    return "livre";
+  }
+
+  function pintar(n) {
+    botoes.get(n).className = "num " + estado(n);
+  }
+
+  const frag = document.createDocumentFragment();
+  for (let n = 1; n <= RIFA.totalNumeros; n++) {
+    const b = document.createElement("button");
+    b.textContent = pad(n);
+    b.addEventListener("click", () => alternar(n));
+    botoes.set(n, b);
+    frag.appendChild(b);
+  }
+  grid.appendChild(frag);
+  botoes.forEach((_, n) => pintar(n));
+  atualizarStats();
+
+  function alternar(n) {
+    const e = estado(n);
+    reservados.delete(n);
+    pagos.delete(n);
+    if (e === "livre") reservados.add(n);
+    else if (e === "reservado") pagos.add(n);
+    pintar(n);
+    alteracoes++;
+    atualizarStats();
+    atualizarSavebar();
+  }
+
+  function atualizarStats() {
+    document.getElementById("statPagos").textContent = pagos.size;
+    document.getElementById("statArrecadado").textContent = fmt(pagos.size * RIFA.preco) + " arrecadado";
+    document.getElementById("statReservados").textContent = reservados.size;
+    document.getElementById("statReservadoValor").textContent = fmt(reservados.size * RIFA.preco) + " a receber";
+    const livres = RIFA.totalNumeros - pagos.size - reservados.size;
+    document.getElementById("statLivres").textContent = livres;
+    const pct = Math.round(((pagos.size + reservados.size) / RIFA.totalNumeros) * 100);
+    document.getElementById("statPct").textContent = pct + "% vendido";
+  }
+
+  function atualizarSavebar() {
+    const btn = document.getElementById("btnSalvar");
+    const info = document.getElementById("saveInfo");
+    if (alteracoes > 0) {
+      btn.disabled = false;
+      info.innerHTML = "<strong>" + alteracoes + (alteracoes === 1 ? " alteração" : " alterações") +
+        "</strong> ainda não salva" + (alteracoes === 1 ? "" : "s") + " no site.";
+    } else {
+      btn.disabled = true;
+      info.textContent = "Nenhuma alteração pendente.";
+    }
+  }
+
+  // ---------- Token ----------
+  const tokenInput = document.getElementById("tokenInput");
+  const tokenGuardado = localStorage.getItem("rifa_gb_token");
+  if (tokenGuardado) {
+    tokenInput.value = tokenGuardado;
+    document.getElementById("tokenOk").style.display = "block";
+  }
+  document.getElementById("btnSalvarToken").addEventListener("click", () => {
+    const t = tokenInput.value.trim();
+    if (!t) { toast("Cole a chave de acesso primeiro."); return; }
+    localStorage.setItem("rifa_gb_token", t);
+    document.getElementById("tokenOk").style.display = "block";
+    toast("Chave guardada neste aparelho ✅");
+    carregarDoGitHub();
+  });
+
+  function cabecalhos() {
+    return {
+      "Authorization": "Bearer " + (localStorage.getItem("rifa_gb_token") || ""),
+      "Accept": "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28"
+    };
+  }
+
+  // ---------- Carregar estado mais recente do GitHub ----------
+  async function carregarDoGitHub() {
+    if (!localStorage.getItem("rifa_gb_token")) return;
+    try {
+      const r = await fetch(API + "?ref=main", { headers: cabecalhos() });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const dados = await r.json();
+      shaAtual = dados.sha;
+      const texto = decodeURIComponent(escape(atob(dados.content.replace(/\n/g, ""))));
+      const lerLista = nome => {
+        const m = texto.match(new RegExp(nome + ":\\s*\\[([^\\]]*)\\]"));
+        if (!m) return new Set();
+        return new Set(m[1].split(",").map(s => parseInt(s.trim(), 10)).filter(n => !isNaN(n)));
+      };
+      reservados = lerLista("reservados");
+      pagos = lerLista("pagos");
+      alteracoes = 0;
+      botoes.forEach((_, n) => pintar(n));
+      atualizarStats();
+      atualizarSavebar();
+    } catch (e) {
+      toast("Não consegui carregar do GitHub. Confira a chave de acesso.");
+    }
+  }
+  carregarDoGitHub();
+
+  // ---------- Salvar ----------
+  function gerarArquivo() {
+    const lista = s => [...s].sort((a, b) => a - b).join(", ");
+    return `// ============================================================
+//  CONFIGURAÇÃO DA RIFA — edite aqui
+//  Depois de editar, salve e faça commit que o site atualiza.
+// ============================================================
+
+const RIFA = {
+  titulo: ${JSON.stringify(RIFA.titulo)},
+  premio: ${JSON.stringify(RIFA.premio)},
+  preco: ${RIFA.preco},
+  dataSorteio: ${JSON.stringify(RIFA.dataSorteio)},
+  whatsapp: ${JSON.stringify(RIFA.whatsapp)},
+  chavePix: ${JSON.stringify(RIFA.chavePix)},
+  nomePix: ${JSON.stringify(RIFA.nomePix || "")},
+  totalNumeros: ${RIFA.totalNumeros},
+
+  // Números marcados pela página de admin (admin.html)
+  reservados: [${lista(reservados)}],
+  pagos: [${lista(pagos)}],
+};
+`;
+  }
+
+  document.getElementById("btnSalvar").addEventListener("click", async () => {
+    if (!localStorage.getItem("rifa_gb_token")) {
+      toast("Cole a chave de acesso no topo da página primeiro.");
+      document.getElementById("tokenBox").scrollIntoView({ behavior: "smooth" });
+      return;
+    }
+    const btn = document.getElementById("btnSalvar");
+    btn.disabled = true;
+    btn.textContent = "Salvando...";
+    try {
+      // Busca o sha mais recente para não sobrescrever alteração de outra pessoa
+      const rGet = await fetch(API + "?ref=main", { headers: cabecalhos() });
+      if (!rGet.ok) throw new Error("HTTP " + rGet.status);
+      shaAtual = (await rGet.json()).sha;
+
+      const conteudo = btoa(unescape(encodeURIComponent(gerarArquivo())));
+      const rPut = await fetch(API, {
+        method: "PUT",
+        headers: { ...cabecalhos(), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: "Admin: atualiza números reservados/pagos",
+          content: conteudo,
+          sha: shaAtual,
+          branch: "main"
+        })
+      });
+      if (!rPut.ok) throw new Error("HTTP " + rPut.status);
+      alteracoes = 0;
+      atualizarSavebar();
+      toast("Salvo! O site atualiza em ~1 minuto ✅");
+    } catch (e) {
+      toast("Erro ao salvar (" + e.message + "). Confira a chave e tente de novo.");
+      btn.disabled = false;
+    } finally {
+      btn.textContent = "Salvar";
+    }
+  });
+
+  // ---------- Busca ----------
+  function buscar() {
+    const valor = parseInt(document.getElementById("busca").value, 10);
+    if (!valor || valor < 1 || valor > RIFA.totalNumeros) {
+      toast("Digite um número entre 1 e " + RIFA.totalNumeros + ".");
+      return;
+    }
+    const b = botoes.get(valor);
+    b.scrollIntoView({ behavior: "smooth", block: "center" });
+    b.classList.add("destaque");
+    setTimeout(() => b.classList.remove("destaque"), 1800);
+    toast("Número " + pad(valor) + " está " + estado(valor) + ".");
+  }
+  document.getElementById("btnBuscar").addEventListener("click", buscar);
+  document.getElementById("busca").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+
+  let toastTimer;
+  function toast(texto) {
+    const t = document.getElementById("toast");
+    t.textContent = texto;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
+  }
+</script>
+</body>
+</html>
