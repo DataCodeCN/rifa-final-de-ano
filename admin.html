@@ -81,6 +81,21 @@
   .num.reservado { background: rgba(245,158,11,.2); color: var(--orange); border-color: rgba(245,158,11,.55); }
   .num.pago { background: rgba(34,197,94,.18); color: var(--green); border-color: rgba(34,197,94,.55); }
   .num.destaque { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+  .num.oculto { display: none; }
+
+  .paginacao {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    flex-wrap: wrap; padding: 14px 0 4px;
+  }
+  .paginacao button {
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 700; cursor: pointer;
+    min-width: 42px;
+  }
+  .paginacao button:active { transform: scale(.96); }
+  .paginacao button.atual { background: var(--gold); color: #231a02; border-color: var(--gold); }
+  .paginacao button:disabled { opacity: .35; cursor: not-allowed; }
+  .paginacao .faixa { width: 100%; text-align: center; font-size: 12px; color: var(--muted); }
 
   .savebar {
     position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
@@ -161,7 +176,11 @@
     <span><i class="dot pago"></i> Pago</span>
   </div>
 
+  <div class="paginacao" id="pagTopo"></div>
+
   <div class="grid" id="grid"></div>
+
+  <div class="paginacao" id="pagBaixo"></div>
 </main>
 
 <div class="savebar">
@@ -200,8 +219,51 @@
   }
 
   function pintar(n) {
-    botoes.get(n).className = "num " + estado(n);
+    const oculto = botoes.get(n).classList.contains("oculto");
+    botoes.get(n).className = "num " + estado(n) + (oculto ? " oculto" : "");
   }
+
+  const POR_PAGINA = 100;
+  let paginaAtual = 1;
+
+  function totalPaginas() {
+    return Math.max(1, Math.ceil(RIFA.totalNumeros / POR_PAGINA));
+  }
+
+  function renderizar() {
+    if (paginaAtual > totalPaginas()) paginaAtual = totalPaginas();
+    const inicio = (paginaAtual - 1) * POR_PAGINA + 1;
+    const fim = Math.min(inicio + POR_PAGINA - 1, RIFA.totalNumeros);
+    botoes.forEach((b, n) => b.classList.toggle("oculto", n < inicio || n > fim));
+    const tp = totalPaginas();
+    const html = [];
+    html.push('<button data-pag="anterior"' + (paginaAtual === 1 ? " disabled" : "") + '>‹</button>');
+    for (let p = 1; p <= tp; p++) {
+      html.push('<button data-pag="' + p + '"' + (p === paginaAtual ? ' class="atual"' : "") + ">" + p + "</button>");
+    }
+    html.push('<button data-pag="proxima"' + (paginaAtual === tp ? " disabled" : "") + '>›</button>');
+    html.push('<span class="faixa">Mostrando ' + pad(inicio) + " a " + pad(fim) +
+      " · página " + paginaAtual + " de " + tp + "</span>");
+    document.getElementById("pagTopo").innerHTML = html.join("");
+    document.getElementById("pagBaixo").innerHTML = html.join("");
+  }
+
+  function irParaPagina(p, rolar) {
+    paginaAtual = Math.min(Math.max(1, p), totalPaginas());
+    renderizar();
+    if (rolar) document.getElementById("pagTopo").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  ["pagTopo", "pagBaixo"].forEach(id => {
+    document.getElementById(id).addEventListener("click", e => {
+      const btn = e.target.closest("button[data-pag]");
+      if (!btn || btn.disabled) return;
+      const v = btn.dataset.pag;
+      if (v === "anterior") irParaPagina(paginaAtual - 1, true);
+      else if (v === "proxima") irParaPagina(paginaAtual + 1, true);
+      else irParaPagina(parseInt(v, 10), true);
+    });
+  });
 
   const frag = document.createDocumentFragment();
   for (let n = 1; n <= RIFA.totalNumeros; n++) {
@@ -213,6 +275,7 @@
   }
   grid.appendChild(frag);
   botoes.forEach((_, n) => pintar(n));
+  renderizar();
   atualizarStats();
 
   function alternar(n) {
@@ -371,6 +434,8 @@ const RIFA = {
       toast("Digite um número entre 1 e " + RIFA.totalNumeros + ".");
       return;
     }
+    paginaAtual = Math.floor((valor - 1) / POR_PAGINA) + 1;
+    renderizar();
     const b = botoes.get(valor);
     b.scrollIntoView({ behavior: "smooth", block: "center" });
     b.classList.add("destaque");

@@ -122,6 +122,20 @@
   .num.oculto { display: none; }
   .num.destaque { outline: 2px solid var(--gold-2); outline-offset: 2px; }
 
+  .paginacao {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    flex-wrap: wrap; padding: 14px 0 4px;
+  }
+  .paginacao button {
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    border-radius: 10px; padding: 9px 13px; font-size: 14px; font-weight: 700; cursor: pointer;
+    min-width: 42px;
+  }
+  .paginacao button:active { transform: scale(.96); }
+  .paginacao button.atual { background: var(--gold); color: #231a02; border-color: var(--gold); }
+  .paginacao button:disabled { opacity: .35; cursor: not-allowed; }
+  .paginacao .faixa { width: 100%; text-align: center; font-size: 12px; color: var(--muted); }
+
   .pix-box {
     margin: 26px 0 8px; background: var(--surface); border: 1px solid var(--border);
     border-radius: var(--radius); padding: 18px; text-align: center;
@@ -227,7 +241,11 @@
     <span><i class="dot pago"></i> Pago</span>
   </div>
 
+  <div class="paginacao" id="pagTopo"></div>
+
   <div class="grid" id="grid"></div>
+
+  <div class="paginacao" id="pagBaixo"></div>
 
   <section class="pix-box" id="pixBox" hidden>
     <h2>💸 Pagamento via Pix</h2>
@@ -269,6 +287,8 @@
   const pagos = new Set(RIFA.pagos);
   const selecionados = new Set();
   let filtroAtual = "todos";
+  const POR_PAGINA = 100;
+  let paginaAtual = 1;
 
   document.title = RIFA.titulo;
   document.getElementById("titulo").textContent = RIFA.titulo;
@@ -309,6 +329,68 @@
     frag.appendChild(b);
   }
   grid.appendChild(frag);
+
+  function numerosVisiveis() {
+    const lista = [];
+    for (let n = 1; n <= RIFA.totalNumeros; n++) {
+      if (filtroAtual === "todos" || estado(n) === filtroAtual) lista.push(n);
+    }
+    return lista;
+  }
+
+  function totalPaginas() {
+    return Math.max(1, Math.ceil(numerosVisiveis().length / POR_PAGINA));
+  }
+
+  function renderizar() {
+    const lista = numerosVisiveis();
+    if (paginaAtual > totalPaginas()) paginaAtual = totalPaginas();
+    const inicio = (paginaAtual - 1) * POR_PAGINA;
+    const daPagina = new Set(lista.slice(inicio, inicio + POR_PAGINA));
+    botoes.forEach((b, n) => b.classList.toggle("oculto", !daPagina.has(n)));
+    renderPaginacao(lista, inicio);
+  }
+
+  function renderPaginacao(lista, inicio) {
+    const tp = totalPaginas();
+    const html = [];
+    html.push('<button data-pag="anterior"' + (paginaAtual === 1 ? " disabled" : "") + '>‹</button>');
+    for (let p = 1; p <= tp; p++) {
+      html.push('<button data-pag="' + p + '"' + (p === paginaAtual ? ' class="atual"' : "") + ">" + p + "</button>");
+    }
+    html.push('<button data-pag="proxima"' + (paginaAtual === tp ? " disabled" : "") + '>›</button>');
+    if (lista.length) {
+      const fim = Math.min(inicio + POR_PAGINA, lista.length);
+      html.push('<span class="faixa">Mostrando ' + pad(lista[inicio]) + " a " + pad(lista[fim - 1]) +
+        " · página " + paginaAtual + " de " + tp + "</span>");
+    }
+    document.getElementById("pagTopo").innerHTML = html.join("");
+    document.getElementById("pagBaixo").innerHTML = html.join("");
+  }
+
+  function irParaPagina(p, rolar) {
+    paginaAtual = Math.min(Math.max(1, p), totalPaginas());
+    renderizar();
+    if (rolar) document.getElementById("pagTopo").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  ["pagTopo", "pagBaixo"].forEach(id => {
+    document.getElementById(id).addEventListener("click", e => {
+      const btn = e.target.closest("button[data-pag]");
+      if (!btn || btn.disabled) return;
+      const v = btn.dataset.pag;
+      if (v === "anterior") irParaPagina(paginaAtual - 1, true);
+      else if (v === "proxima") irParaPagina(paginaAtual + 1, true);
+      else irParaPagina(parseInt(v, 10), true);
+    });
+  });
+
+  function paginaDoNumero(n) {
+    const idx = numerosVisiveis().indexOf(n);
+    return idx === -1 ? 1 : Math.floor(idx / POR_PAGINA) + 1;
+  }
+
+  renderizar();
 
   function alternar(n) {
     if (estado(n) !== "livre") {
@@ -360,9 +442,8 @@
     document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
     chip.classList.add("active");
     filtroAtual = chip.dataset.filtro;
-    botoes.forEach((b, n) => {
-      b.classList.toggle("oculto", filtroAtual !== "todos" && estado(n) !== filtroAtual);
-    });
+    paginaAtual = 1;
+    renderizar();
   });
 
   function buscar() {
@@ -371,8 +452,14 @@
       toast("Digite um número entre 1 e " + RIFA.totalNumeros + ".");
       return;
     }
+    if (filtroAtual !== "todos" && estado(valor) !== filtroAtual) {
+      filtroAtual = "todos";
+      document.querySelectorAll(".chip").forEach(c =>
+        c.classList.toggle("active", c.dataset.filtro === "todos"));
+    }
+    paginaAtual = paginaDoNumero(valor);
+    renderizar();
     const b = botoes.get(valor);
-    b.classList.remove("oculto");
     b.scrollIntoView({ behavior: "smooth", block: "center" });
     b.classList.add("destaque");
     setTimeout(() => b.classList.remove("destaque"), 1800);
@@ -388,6 +475,13 @@
     }
     if (!livres.length) { toast("Não há mais números livres. 🎉"); return; }
     const sorteado = livres[Math.floor(Math.random() * livres.length)];
+    if (filtroAtual !== "todos" && filtroAtual !== "livre") {
+      filtroAtual = "todos";
+      document.querySelectorAll(".chip").forEach(c =>
+        c.classList.toggle("active", c.dataset.filtro === "todos"));
+    }
+    paginaAtual = paginaDoNumero(sorteado);
+    renderizar();
     alternar(sorteado);
     botoes.get(sorteado).scrollIntoView({ behavior: "smooth", block: "center" });
     toast("🎲 Número da sorte: " + pad(sorteado));
