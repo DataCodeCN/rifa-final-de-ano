@@ -12,10 +12,12 @@
     --green: #22c55e; --orange: #f59e0b; --red: #ef4444; --radius: 14px;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    background: var(--bg); color: var(--text); padding-bottom: 130px;
+    background: var(--bg); color: var(--text); padding-bottom: 130px; overflow-x: hidden;
   }
+  button { touch-action: manipulation; font-family: inherit; }
   .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
   header { padding: 28px 0 18px; text-align: center; border-bottom: 1px solid var(--border); }
   .badge {
@@ -29,7 +31,7 @@
   .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 20px 0 6px; }
   .stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 10px; text-align: center; }
   .stat .label { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
-  .stat .value { font-size: 22px; font-weight: 800; margin-top: 3px; }
+  .stat .value { font-size: clamp(18px, 6vw, 22px); font-weight: 800; margin-top: 3px; }
   .stat .extra { font-size: 12px; color: var(--muted); margin-top: 2px; }
   .stat.pago .value { color: var(--green); }
   .stat.reservado .value { color: var(--orange); }
@@ -40,10 +42,10 @@
   }
   .token-box h2 { font-size: 16px; margin-bottom: 6px; }
   .token-box p { color: var(--muted); font-size: 13px; line-height: 1.55; margin-bottom: 12px; }
-  .token-row { display: flex; gap: 8px; }
+  .token-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .token-row input {
-    flex: 1; min-width: 0; background: var(--surface-2); border: 1px solid var(--border);
-    color: var(--text); border-radius: 10px; padding: 11px 14px; font-size: 14px; outline: none;
+    flex: 1 1 180px; min-width: 0; background: var(--surface-2); border: 1px solid var(--border);
+    color: var(--text); border-radius: 10px; padding: 11px 14px; font-size: 16px; outline: none;
   }
   .token-row input:focus { border-color: var(--gold); }
   .token-ok { color: var(--green); font-size: 13px; font-weight: 700; margin-top: 10px; display: none; }
@@ -52,10 +54,10 @@
     position: sticky; top: 0; z-index: 20; background: rgba(12,15,20,.92);
     backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); padding: 12px 0;
   }
-  .search-row { display: flex; gap: 8px; }
+  .search-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .search-row input {
-    flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text);
-    border-radius: 10px; padding: 11px 14px; font-size: 15px; outline: none;
+    flex: 1 1 150px; min-width: 0; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 11px 14px; font-size: 16px; outline: none;
   }
   .btn {
     border: 1px solid var(--border); background: var(--surface); color: var(--text);
@@ -70,11 +72,14 @@
   .dot.reservado { background: var(--orange); }
   .dot.pago { background: var(--green); }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; padding: 16px 0 8px; }
+  .grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 16px 0 8px; }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(8, 1fr); } }
+  @media (min-width: 760px) { .grid { grid-template-columns: repeat(10, 1fr); } }
   .num {
-    aspect-ratio: 1.25; display: flex; align-items: center; justify-content: center;
+    aspect-ratio: 1.25; min-height: 46px; display: flex; align-items: center; justify-content: center;
     background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-    font-size: 15px; font-weight: 700; cursor: pointer; user-select: none; color: var(--text);
+    font-size: clamp(14px, 4vw, 16px); font-weight: 700; cursor: pointer; user-select: none;
+    -webkit-user-select: none; color: var(--text);
     transition: transform .08s ease, background .15s ease;
   }
   .num:active { transform: scale(.94); }
@@ -265,11 +270,30 @@
     });
   });
 
+  // Só considera toque se o dedo quase não se mover — evita marcar
+  // números sem querer ao rolar a página pelo celular.
+  function aoTocar(botao, acao) {
+    let inicio = null;
+    botao.addEventListener("pointerdown", e => {
+      inicio = { x: e.clientX, y: e.clientY, t: Date.now() };
+    });
+    botao.addEventListener("pointerup", e => {
+      if (!inicio) return;
+      const dx = Math.abs(e.clientX - inicio.x);
+      const dy = Math.abs(e.clientY - inicio.y);
+      const dt = Date.now() - inicio.t;
+      inicio = null;
+      if (dx < 12 && dy < 12 && dt < 600) acao();
+    });
+    botao.addEventListener("pointercancel", () => { inicio = null; });
+    botao.addEventListener("click", e => { if (e.detail === 0) acao(); }); // teclado
+  }
+
   const frag = document.createDocumentFragment();
   for (let n = 1; n <= RIFA.totalNumeros; n++) {
     const b = document.createElement("button");
     b.textContent = pad(n);
-    b.addEventListener("click", () => alternar(n));
+    aoTocar(b, () => alternar(n));
     botoes.set(n, b);
     frag.appendChild(b);
   }

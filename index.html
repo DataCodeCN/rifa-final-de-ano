@@ -21,12 +21,15 @@
     --radius: 14px;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     background: var(--bg);
     color: var(--text);
     padding-bottom: 120px;
+    overflow-x: hidden;
   }
+  button { touch-action: manipulation; font-family: inherit; }
   .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
 
   header {
@@ -46,14 +49,15 @@
   h1 { font-size: clamp(30px, 6vw, 44px); font-weight: 800; letter-spacing: -.02em; }
   .premio { font-size: clamp(18px, 4vw, 24px); color: var(--gold-2); font-weight: 700; margin-top: 8px; }
   .meta {
-    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
+    max-width: 560px; margin: 20px auto 0;
   }
   .meta .item {
     background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
-    padding: 10px 16px; min-width: 130px;
+    padding: 10px 8px; min-width: 0;
   }
   .meta .label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
-  .meta .value { font-size: 18px; font-weight: 800; margin-top: 2px; }
+  .meta .value { font-size: clamp(15px, 4.5vw, 18px); font-weight: 800; margin-top: 2px; }
 
   .progress-box { margin: 22px auto 0; max-width: 560px; }
   .progress-top { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 7px; }
@@ -72,10 +76,10 @@
     padding: 12px 0;
   }
   .toolbar .wrap { display: flex; flex-direction: column; gap: 10px; }
-  .search-row { display: flex; gap: 8px; }
+  .search-row { display: flex; gap: 8px; flex-wrap: wrap; }
   .search-row input {
-    flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text);
-    border-radius: 10px; padding: 11px 14px; font-size: 15px; outline: none;
+    flex: 1 1 150px; min-width: 0; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 11px 14px; font-size: 16px; outline: none;
   }
   .search-row input:focus { border-color: var(--gold); }
   .btn {
@@ -103,15 +107,19 @@
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+    grid-template-columns: repeat(5, 1fr);
     gap: 8px;
     padding: 16px 0 8px;
   }
+  @media (min-width: 560px) { .grid { grid-template-columns: repeat(8, 1fr); } }
+  @media (min-width: 760px) { .grid { grid-template-columns: repeat(10, 1fr); } }
   .num {
     aspect-ratio: 1.25;
+    min-height: 46px;
     display: flex; align-items: center; justify-content: center;
     background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-    font-size: 15px; font-weight: 700; cursor: pointer; user-select: none;
+    font-size: clamp(14px, 4vw, 16px); font-weight: 700; cursor: pointer; user-select: none;
+    -webkit-user-select: none;
     transition: transform .08s ease, background .15s ease, border-color .15s ease;
   }
   .num:hover { border-color: var(--gold); }
@@ -162,8 +170,8 @@
   .cart .wrap { padding-top: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   .cart-nums { font-size: 13px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
   .cart-nums strong { color: var(--gold-2); }
-  .cart-row { display: flex; align-items: center; gap: 12px; }
-  .cart-total { flex: 1; }
+  .cart-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .cart-total { flex: 1 1 110px; }
   .cart-total .label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
   .cart-total .value { font-size: 22px; font-weight: 800; }
   .btn-whats {
@@ -319,12 +327,31 @@
     return "livre";
   }
 
+  // Só considera toque se o dedo quase não se mover — evita marcar
+  // números sem querer ao rolar a página pelo celular.
+  function aoTocar(botao, acao) {
+    let inicio = null;
+    botao.addEventListener("pointerdown", e => {
+      inicio = { x: e.clientX, y: e.clientY, t: Date.now() };
+    });
+    botao.addEventListener("pointerup", e => {
+      if (!inicio) return;
+      const dx = Math.abs(e.clientX - inicio.x);
+      const dy = Math.abs(e.clientY - inicio.y);
+      const dt = Date.now() - inicio.t;
+      inicio = null;
+      if (dx < 12 && dy < 12 && dt < 600) acao();
+    });
+    botao.addEventListener("pointercancel", () => { inicio = null; });
+    botao.addEventListener("click", e => { if (e.detail === 0) acao(); }); // teclado
+  }
+
   for (let n = 1; n <= RIFA.totalNumeros; n++) {
     const b = document.createElement("button");
     b.className = "num " + estado(n);
     b.textContent = pad(n);
     b.dataset.numero = n;
-    b.addEventListener("click", () => alternar(n));
+    aoTocar(b, () => alternar(n));
     botoes.set(n, b);
     frag.appendChild(b);
   }
