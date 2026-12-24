@@ -170,6 +170,27 @@
   .cart .wrap { padding-top: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
   .cart-nums { font-size: 13px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
   .cart-nums strong { color: var(--gold-2); }
+  .cart-pix {
+    display: flex; gap: 12px; align-items: center;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 12px; margin-bottom: 12px;
+  }
+  .cart-pix .qr {
+    flex: 0 0 auto; width: 92px; height: 92px; background: #fff;
+    border-radius: 10px; padding: 6px; display: flex; align-items: center; justify-content: center;
+  }
+  .cart-pix .qr img, .cart-pix .qr canvas { width: 80px !important; height: 80px !important; }
+  .cart-pix .pix-info { flex: 1; min-width: 0; }
+  .cart-pix .pix-titulo { font-size: 13px; font-weight: 800; margin-bottom: 2px; }
+  .cart-pix .pix-sub { font-size: 12px; color: var(--muted); line-height: 1.45; margin-bottom: 8px; }
+  .cart-pix code {
+    display: block; font-size: 11px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 8px;
+  }
+  @media (max-width: 420px) {
+    .cart-pix .qr { width: 76px; height: 76px; }
+    .cart-pix .qr img, .cart-pix .qr canvas { width: 64px !important; height: 64px !important; }
+  }
   .cart-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .cart-total { flex: 1 1 110px; }
   .cart-total .label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
@@ -274,6 +295,15 @@
 <div class="cart" id="cart">
   <div class="wrap">
     <div class="cart-nums" id="cartNums"></div>
+    <div class="cart-pix" id="cartPix" hidden>
+      <div class="qr" id="pixQr"></div>
+      <div class="pix-info">
+        <div class="pix-titulo">💸 Pague com Pix</div>
+        <div class="pix-sub" id="pixSub"></div>
+        <code id="pixCopiaCola"></code>
+        <button class="btn btn-gold" id="btnCopiarCopiaCola">Copiar Pix copia e cola</button>
+      </div>
+    </div>
     <div class="cart-row">
       <div class="cart-total">
         <div class="label">Total</div>
@@ -288,6 +318,7 @@
 <div class="toast" id="toast"></div>
 
 <script src="dados.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
   const fmt = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const pad = n => String(n).padStart(3, "0");
@@ -429,6 +460,71 @@
     atualizarCarrinho();
   }
 
+  // ---------- Pix copia e cola (BR Code) ----------
+  function campo(id, valor) {
+    return id + String(valor.length).padStart(2, "0") + valor;
+  }
+  function crc16(texto) {
+    let crc = 0xFFFF;
+    for (let i = 0; i < texto.length; i++) {
+      crc ^= texto.charCodeAt(i) << 8;
+      for (let j = 0; j < 8; j++) {
+        crc = (crc & 0x8000) ? ((crc << 1) ^ 0x1021) : (crc << 1);
+        crc &= 0xFFFF;
+      }
+    }
+    return crc.toString(16).toUpperCase().padStart(4, "0");
+  }
+  function gerarPixCopiaCola(valor, numeros) {
+    let chave = String(RIFA.chavePix).trim();
+    // Chave de celular no padrão Pix: +55 + DDD + número
+    if (/^\d{10,11}$/.test(chave)) chave = "+55" + chave;
+    const nome = (RIFA.nomePix || "RECEBEDOR")
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toUpperCase().slice(0, 25);
+    let txid = "RIFA" + numeros.map(pad).join("");
+    if (txid.length > 25) txid = "***";
+    const payload =
+      campo("00", "01") +
+      campo("26", campo("00", "br.gov.bcb.pix") + campo("01", chave)) +
+      campo("52", "0000") +
+      campo("53", "986") +
+      campo("54", valor.toFixed(2)) +
+      campo("58", "BR") +
+      campo("59", nome) +
+      campo("60", "BRASIL") +
+      campo("62", campo("05", txid)) +
+      "6304";
+    return payload + crc16(payload);
+  }
+
+  let pixAtual = "";
+  function atualizarPix(lista) {
+    const box = document.getElementById("cartPix");
+    if (!lista.length || !RIFA.chavePix) { box.hidden = true; pixAtual = ""; return; }
+    const valor = lista.length * RIFA.preco;
+    pixAtual = gerarPixCopiaCola(valor, lista);
+    box.hidden = false;
+    document.getElementById("pixSub").textContent =
+      fmt(valor) + " para " + (RIFA.nomePix || "") + " · chave " + RIFA.chavePix;
+    document.getElementById("pixCopiaCola").textContent = pixAtual;
+    const qrEl = document.getElementById("pixQr");
+    qrEl.innerHTML = "";
+    if (window.QRCode) {
+      new QRCode(qrEl, { text: pixAtual, width: 160, height: 160, correctLevel: QRCode.CorrectLevel.M });
+    }
+  }
+
+  document.getElementById("btnCopiarCopiaCola").addEventListener("click", async () => {
+    if (!pixAtual) return;
+    try {
+      await navigator.clipboard.writeText(pixAtual);
+      toast("Pix copia e cola copiado! ✅");
+    } catch {
+      toast("Não consegui copiar automaticamente.");
+    }
+  });
+
   function atualizarCarrinho() {
     const cart = document.getElementById("cart");
     const lista = [...selecionados].sort((a, b) => a - b);
@@ -439,6 +535,7 @@
           "<strong>" + lista.map(pad).join(", ") + "</strong>"
         : "";
     document.getElementById("cartTotal").textContent = fmt(lista.length * RIFA.preco);
+    atualizarPix(lista);
   }
 
   document.getElementById("btnLimpar").addEventListener("click", () => {
