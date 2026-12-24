@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rifa GB</title>
+<meta name="description" content="Participe da rifa: escolha seus números da sorte e reserve pelo WhatsApp.">
+<style>
+  :root {
+    --bg: #0c0f14;
+    --surface: #151a22;
+    --surface-2: #1c232e;
+    --border: #262f3d;
+    --text: #f2f4f8;
+    --muted: #9aa6b5;
+    --gold: #f5b83d;
+    --gold-2: #ffd97a;
+    --green: #22c55e;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --radius: 14px;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    padding-bottom: 120px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 0 16px; }
+
+  header {
+    background:
+      radial-gradient(600px 260px at 50% -60px, rgba(245,184,61,.28), transparent 70%),
+      linear-gradient(180deg, #141a23, var(--bg));
+    border-bottom: 1px solid var(--border);
+    padding: 36px 0 26px;
+    text-align: center;
+  }
+  .badge {
+    display: inline-block;
+    font-size: 12px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase;
+    color: var(--gold); border: 1px solid rgba(245,184,61,.45);
+    padding: 5px 12px; border-radius: 999px; margin-bottom: 14px;
+  }
+  h1 { font-size: clamp(30px, 6vw, 44px); font-weight: 800; letter-spacing: -.02em; }
+  .premio { font-size: clamp(18px, 4vw, 24px); color: var(--gold-2); font-weight: 700; margin-top: 8px; }
+  .meta {
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 20px;
+  }
+  .meta .item {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 10px 16px; min-width: 130px;
+  }
+  .meta .label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .meta .value { font-size: 18px; font-weight: 800; margin-top: 2px; }
+
+  .progress-box { margin: 22px auto 0; max-width: 560px; }
+  .progress-top { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 7px; }
+  .progress-top strong { color: var(--text); }
+  .progress { height: 10px; background: var(--surface-2); border-radius: 999px; overflow: hidden; }
+  .progress > div {
+    height: 100%; width: 0;
+    background: linear-gradient(90deg, var(--gold), var(--gold-2));
+    border-radius: 999px; transition: width .6s ease;
+  }
+
+  .toolbar {
+    position: sticky; top: 0; z-index: 20;
+    background: rgba(12,15,20,.92); backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 0;
+  }
+  .toolbar .wrap { display: flex; flex-direction: column; gap: 10px; }
+  .search-row { display: flex; gap: 8px; }
+  .search-row input {
+    flex: 1; background: var(--surface); border: 1px solid var(--border); color: var(--text);
+    border-radius: 10px; padding: 11px 14px; font-size: 15px; outline: none;
+  }
+  .search-row input:focus { border-color: var(--gold); }
+  .btn {
+    border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    border-radius: 10px; padding: 11px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .btn:active { transform: scale(.97); }
+  .btn-gold { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: #231a02; border: none; }
+  .filters { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    padding: 7px 14px; border-radius: 999px; font-size: 13px; font-weight: 700; cursor: pointer;
+    white-space: nowrap;
+  }
+  .chip.active { background: var(--gold); color: #231a02; border-color: var(--gold); }
+
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; padding: 16px 0 4px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 7px; }
+  .dot { width: 13px; height: 13px; border-radius: 4px; display: inline-block; }
+  .dot.livre { background: var(--surface-2); border: 1px solid var(--border); }
+  .dot.selecionado { background: var(--gold); }
+  .dot.reservado { background: var(--orange); }
+  .dot.pago { background: var(--green); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(58px, 1fr));
+    gap: 8px;
+    padding: 16px 0 8px;
+  }
+  .num {
+    aspect-ratio: 1.25;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    font-size: 15px; font-weight: 700; cursor: pointer; user-select: none;
+    transition: transform .08s ease, background .15s ease, border-color .15s ease;
+  }
+  .num:hover { border-color: var(--gold); }
+  .num:active { transform: scale(.94); }
+  .num.selecionado { background: linear-gradient(180deg, var(--gold-2), var(--gold)); color: #231a02; border-color: var(--gold); }
+  .num.reservado { background: rgba(245,158,11,.16); color: var(--orange); border-color: rgba(245,158,11,.4); cursor: not-allowed; }
+  .num.pago { background: rgba(34,197,94,.14); color: var(--green); border-color: rgba(34,197,94,.4); cursor: not-allowed; }
+  .num.oculto { display: none; }
+  .num.destaque { outline: 2px solid var(--gold-2); outline-offset: 2px; }
+
+  .pix-box {
+    margin: 26px 0 8px; background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 18px; text-align: center;
+  }
+  .pix-box h2 { font-size: 16px; margin-bottom: 6px; }
+  .pix-box p { color: var(--muted); font-size: 14px; margin-bottom: 14px; }
+  .pix-key {
+    display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;
+  }
+  .pix-key code {
+    background: var(--surface-2); border: 1px dashed var(--border); border-radius: 10px;
+    padding: 11px 14px; font-size: 14px; word-break: break-all;
+  }
+
+  footer { text-align: center; color: var(--muted); font-size: 13px; padding: 28px 16px 10px; line-height: 1.6; }
+
+  .cart {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+    background: rgba(16,20,27,.96); backdrop-filter: blur(12px);
+    border-top: 1px solid var(--border);
+    transform: translateY(110%); transition: transform .3s ease;
+  }
+  .cart.show { transform: translateY(0); }
+  .cart .wrap { padding-top: 14px; padding-bottom: calc(14px + env(safe-area-inset-bottom)); }
+  .cart-nums { font-size: 13px; color: var(--muted); margin-bottom: 10px; line-height: 1.5; }
+  .cart-nums strong { color: var(--gold-2); }
+  .cart-row { display: flex; align-items: center; gap: 12px; }
+  .cart-total { flex: 1; }
+  .cart-total .label { font-size: 11px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
+  .cart-total .value { font-size: 22px; font-weight: 800; }
+  .btn-whats {
+    background: #22c55e; color: #04150a; border: none; border-radius: 12px;
+    padding: 15px 20px; font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  .btn-whats:active { transform: scale(.97); }
+  .btn-clear {
+    background: none; border: none; color: var(--muted); font-size: 13px;
+    text-decoration: underline; cursor: pointer; padding: 6px;
+  }
+
+  .toast {
+    position: fixed; left: 50%; bottom: 130px; transform: translate(-50%, 20px);
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text);
+    padding: 11px 18px; border-radius: 999px; font-size: 14px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: all .25s ease; z-index: 40;
+    max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="badge">🎟️ Rifa</div>
+    <h1 id="titulo">Rifa GB</h1>
+    <div class="premio" id="premio"></div>
+    <div class="meta">
+      <div class="item">
+        <div class="label">Valor por número</div>
+        <div class="value" id="preco"></div>
+      </div>
+      <div class="item">
+        <div class="label">Sorteio</div>
+        <div class="value" id="dataSorteio" style="font-size:15px"></div>
+      </div>
+      <div class="item">
+        <div class="label">Números</div>
+        <div class="value" id="totalNumeros"></div>
+      </div>
+    </div>
+    <div class="progress-box">
+      <div class="progress-top">
+        <span><strong id="vendidos">0</strong> vendidos/reservados</span>
+        <span id="pct">0%</span>
+      </div>
+      <div class="progress"><div id="barra"></div></div>
+    </div>
+  </div>
+</header>
+
+<div class="toolbar">
+  <div class="wrap">
+    <div class="search-row">
+      <input id="busca" type="number" inputmode="numeric" placeholder="Buscar número (ex.: 123)">
+      <button class="btn" id="btnBuscar">Buscar</button>
+      <button class="btn btn-gold" id="btnAleatorio">🎲 Surpreenda-me</button>
+    </div>
+    <div class="filters" id="filtros">
+      <button class="chip active" data-filtro="todos">Todos</button>
+      <button class="chip" data-filtro="livre">Livres</button>
+      <button class="chip" data-filtro="reservado">Reservados</button>
+      <button class="chip" data-filtro="pago">Pagos</button>
+    </div>
+  </div>
+</div>
+
+<main class="wrap">
+  <div class="legend">
+    <span><i class="dot livre"></i> Livre</span>
+    <span><i class="dot selecionado"></i> Selecionado</span>
+    <span><i class="dot reservado"></i> Reservado</span>
+    <span><i class="dot pago"></i> Pago</span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <section class="pix-box" id="pixBox" hidden>
+    <h2>💸 Pagamento via Pix</h2>
+    <p>Reserve seus números pelo WhatsApp e pague usando a chave abaixo.</p>
+    <div class="pix-key">
+      <code id="pixChave"></code>
+      <button class="btn btn-gold" id="btnCopiarPix">Copiar chave</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Toque nos números livres para selecionar e finalize a reserva pelo WhatsApp.<br>
+  Boa sorte! 🍀
+</footer>
+
+<div class="cart" id="cart">
+  <div class="wrap">
+    <div class="cart-nums" id="cartNums"></div>
+    <div class="cart-row">
+      <div class="cart-total">
+        <div class="label">Total</div>
+        <div class="value" id="cartTotal">R$ 0,00</div>
+      </div>
+      <button class="btn-clear" id="btnLimpar">limpar</button>
+      <button class="btn-whats" id="btnWhats">Reservar no WhatsApp</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="dados.js"></script>
+<script>
+  const fmt = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  const pad = n => String(n).padStart(3, "0");
+  const reservados = new Set(RIFA.reservados);
+  const pagos = new Set(RIFA.pagos);
+  const selecionados = new Set();
+  let filtroAtual = "todos";
+
+  document.title = RIFA.titulo;
+  document.getElementById("titulo").textContent = RIFA.titulo;
+  document.getElementById("premio").textContent = "🏆 " + RIFA.premio;
+  document.getElementById("preco").textContent = fmt(RIFA.preco);
+  document.getElementById("dataSorteio").textContent = RIFA.dataSorteio;
+  document.getElementById("totalNumeros").textContent = RIFA.totalNumeros;
+
+  const ocupados = reservados.size + pagos.size;
+  const pct = Math.round((ocupados / RIFA.totalNumeros) * 100);
+  document.getElementById("vendidos").textContent = ocupados;
+  document.getElementById("pct").textContent = pct + "%";
+  requestAnimationFrame(() => document.getElementById("barra").style.width = pct + "%");
+
+  if (RIFA.chavePix) {
+    document.getElementById("pixBox").hidden = false;
+    document.getElementById("pixChave").textContent = RIFA.chavePix;
+  }
+
+  const grid = document.getElementById("grid");
+  const botoes = new Map();
+  const frag = document.createDocumentFragment();
+
+  function estado(n) {
+    if (pagos.has(n)) return "pago";
+    if (reservados.has(n)) return "reservado";
+    return "livre";
+  }
+
+  for (let n = 1; n <= RIFA.totalNumeros; n++) {
+    const b = document.createElement("button");
+    b.className = "num " + estado(n);
+    b.textContent = pad(n);
+    b.dataset.numero = n;
+    b.addEventListener("click", () => alternar(n));
+    botoes.set(n, b);
+    frag.appendChild(b);
+  }
+  grid.appendChild(frag);
+
+  function alternar(n) {
+    if (estado(n) !== "livre") {
+      toast("Número " + pad(n) + " já está " + estado(n) + ".");
+      return;
+    }
+    selecionados.has(n) ? selecionados.delete(n) : selecionados.add(n);
+    botoes.get(n).classList.toggle("selecionado", selecionados.has(n));
+    atualizarCarrinho();
+  }
+
+  function atualizarCarrinho() {
+    const cart = document.getElementById("cart");
+    const lista = [...selecionados].sort((a, b) => a - b);
+    cart.classList.toggle("show", lista.length > 0);
+    document.getElementById("cartNums").innerHTML =
+      lista.length
+        ? lista.length + (lista.length === 1 ? " número selecionado: " : " números selecionados: ") +
+          "<strong>" + lista.map(pad).join(", ") + "</strong>"
+        : "";
+    document.getElementById("cartTotal").textContent = fmt(lista.length * RIFA.preco);
+  }
+
+  document.getElementById("btnLimpar").addEventListener("click", () => {
+    selecionados.forEach(n => botoes.get(n).classList.remove("selecionado"));
+    selecionados.clear();
+    atualizarCarrinho();
+  });
+
+  document.getElementById("btnWhats").addEventListener("click", () => {
+    const lista = [...selecionados].sort((a, b) => a - b);
+    if (!lista.length) return;
+    if (!RIFA.whatsapp) {
+      toast("WhatsApp de reservas ainda não configurado no site.");
+      return;
+    }
+    const msg =
+      "Olá! Quero reservar " +
+      (lista.length === 1 ? "o número " : "os números ") +
+      lista.map(pad).join(", ") +
+      " da " + RIFA.titulo +
+      " (" + RIFA.premio + "). Total: " + fmt(lista.length * RIFA.preco) + ".";
+    window.open("https://wa.me/" + RIFA.whatsapp + "?text=" + encodeURIComponent(msg), "_blank");
+  });
+
+  document.getElementById("filtros").addEventListener("click", e => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+    chip.classList.add("active");
+    filtroAtual = chip.dataset.filtro;
+    botoes.forEach((b, n) => {
+      b.classList.toggle("oculto", filtroAtual !== "todos" && estado(n) !== filtroAtual);
+    });
+  });
+
+  function buscar() {
+    const valor = parseInt(document.getElementById("busca").value, 10);
+    if (!valor || valor < 1 || valor > RIFA.totalNumeros) {
+      toast("Digite um número entre 1 e " + RIFA.totalNumeros + ".");
+      return;
+    }
+    const b = botoes.get(valor);
+    b.classList.remove("oculto");
+    b.scrollIntoView({ behavior: "smooth", block: "center" });
+    b.classList.add("destaque");
+    setTimeout(() => b.classList.remove("destaque"), 1800);
+    toast("Número " + pad(valor) + " está " + estado(valor) + ".");
+  }
+  document.getElementById("btnBuscar").addEventListener("click", buscar);
+  document.getElementById("busca").addEventListener("keydown", e => { if (e.key === "Enter") buscar(); });
+
+  document.getElementById("btnAleatorio").addEventListener("click", () => {
+    const livres = [];
+    for (let n = 1; n <= RIFA.totalNumeros; n++) {
+      if (estado(n) === "livre" && !selecionados.has(n)) livres.push(n);
+    }
+    if (!livres.length) { toast("Não há mais números livres. 🎉"); return; }
+    const sorteado = livres[Math.floor(Math.random() * livres.length)];
+    alternar(sorteado);
+    botoes.get(sorteado).scrollIntoView({ behavior: "smooth", block: "center" });
+    toast("🎲 Número da sorte: " + pad(sorteado));
+  });
+
+  const btnPix = document.getElementById("btnCopiarPix");
+  if (btnPix) btnPix.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(RIFA.chavePix);
+      toast("Chave Pix copiada! ✅");
+    } catch {
+      toast("Não consegui copiar — copie manualmente: " + RIFA.chavePix);
+    }
+  });
+
+  let toastTimer;
+  function toast(texto) {
+    const t = document.getElementById("toast");
+    t.textContent = texto;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+  }
+</script>
+</body>
+</html>
