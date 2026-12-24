@@ -317,9 +317,20 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="dados.js"></script>
+<script>
+  // Carrega os dados sempre frescos (sem cache), para os números
+  // marcados no admin aparecerem na hora para todo mundo.
+  window.__dadosProntos = new Promise(resolve => {
+    const s = document.createElement("script");
+    s.src = "dados.js?v=" + Date.now();
+    s.onload = resolve;
+    s.onerror = resolve;
+    document.head.appendChild(s);
+  });
+</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 <script>
+  window.__dadosProntos.then(() => {
   const fmt = v => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
   const pad = n => String(n).padStart(3, "0");
   const reservados = new Set(RIFA.reservados);
@@ -629,6 +640,7 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
   }
+  });
 </script>
 </body>
 </html>

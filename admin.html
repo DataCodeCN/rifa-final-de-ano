@@ -199,8 +199,19 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="dados.js"></script>
 <script>
+  // Carrega os dados sempre frescos (sem cache), para os números
+  // marcados no admin aparecerem na hora para todo mundo.
+  window.__dadosProntos = new Promise(resolve => {
+    const s = document.createElement("script");
+    s.src = "dados.js?v=" + Date.now();
+    s.onload = resolve;
+    s.onerror = resolve;
+    document.head.appendChild(s);
+  });
+</script>
+<script>
+  window.__dadosProntos.then(() => {
   const OWNER = "DataCodeCN";
   const REPO = "rifa-gb";
   const ARQUIVO = "dados.js";
@@ -486,6 +497,7 @@ const RIFA = {
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => t.classList.remove("show"), 3200);
   }
+  });
 </script>
 </body>
 </html>
