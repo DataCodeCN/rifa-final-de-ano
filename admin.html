@@ -364,6 +364,15 @@
   }
   carregarDoGitHub();
 
+  async function mensagemErro(resposta) {
+    let detalhe = "";
+    try {
+      const corpo = await resposta.json();
+      if (corpo && corpo.message) detalhe = " — " + corpo.message;
+    } catch (e) { /* sem corpo JSON */ }
+    return "HTTP " + resposta.status + detalhe;
+  }
+
   // ---------- Salvar ----------
   function gerarArquivo() {
     const lista = s => [...s].sort((a, b) => a - b).join(", ");
@@ -401,7 +410,7 @@ const RIFA = {
     try {
       // Busca o sha mais recente para não sobrescrever alteração de outra pessoa
       const rGet = await fetch(API + "?ref=main", { headers: cabecalhos() });
-      if (!rGet.ok) throw new Error("HTTP " + rGet.status);
+      if (!rGet.ok) throw new Error(await mensagemErro(rGet));
       shaAtual = (await rGet.json()).sha;
 
       const conteudo = btoa(unescape(encodeURIComponent(gerarArquivo())));
@@ -415,7 +424,7 @@ const RIFA = {
           branch: "main"
         })
       });
-      if (!rPut.ok) throw new Error("HTTP " + rPut.status);
+      if (!rPut.ok) throw new Error(await mensagemErro(rPut));
       alteracoes = 0;
       atualizarSavebar();
       toast("Salvo! O site atualiza em ~1 minuto ✅");
