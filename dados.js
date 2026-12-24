@@ -7,21 +7,23 @@ const RIFA = {
   // Título que aparece no topo do site
   titulo: "Rifa GB",
 
-  // Prêmio da rifa (ex.: "iPhone 15 Pro Max 256GB")
-  premio: "Prêmio a definir",
+  // Prêmio da rifa
+  premio: "R$ 2.000,00 no Pix",
 
-  // Preço de cada número, em reais (ex.: 10 ou 9.99)
+  // Preço de cada número, em reais
   preco: 10,
 
-  // Data do sorteio (texto livre, ex.: "31/01/2027 às 20h")
-  dataSorteio: "Data a definir",
+  // Data do sorteio
+  dataSorteio: "31/12/2026",
 
-  // Seu WhatsApp com DDI e DDD, só números (ex.: "5573999999999")
-  // É para esse número que as reservas são enviadas.
-  whatsapp: "",
+  // WhatsApp para reservas, com DDI e DDD, só números
+  whatsapp: "5573998265878",
 
   // Chave Pix para pagamento (aparece com botão de copiar)
-  chavePix: "",
+  chavePix: "73998265878",
+
+  // Nome do titular da chave Pix (aparece no site)
+  nomePix: "Gabriel Oliveira Alves",
 
   // Total de números da rifa
   totalNumeros: 500,

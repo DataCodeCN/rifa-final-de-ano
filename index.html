@@ -231,7 +231,8 @@
 
   <section class="pix-box" id="pixBox" hidden>
     <h2>💸 Pagamento via Pix</h2>
-    <p>Reserve seus números pelo WhatsApp e pague usando a chave abaixo.</p>
+    <p>Reserve seus números pelo WhatsApp e pague usando a chave abaixo.<br>
+    Titular: <strong id="pixNome"></strong></p>
     <div class="pix-key">
       <code id="pixChave"></code>
       <button class="btn btn-gold" id="btnCopiarPix">Copiar chave</button>
@@ -285,6 +286,7 @@
   if (RIFA.chavePix) {
     document.getElementById("pixBox").hidden = false;
     document.getElementById("pixChave").textContent = RIFA.chavePix;
+    document.getElementById("pixNome").textContent = RIFA.nomePix || "";
   }
 
   const grid = document.getElementById("grid");
