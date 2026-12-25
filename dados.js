@@ -4,7 +4,7 @@
 // ============================================================
 
 const RIFA = {
-  titulo: "Rifa GB",
+  titulo: "Rifa - Final de Ano",
   premio: "R$ 2.000,00 no Pix",
   preco: 10,
   dataSorteio: "31/12/2026",
