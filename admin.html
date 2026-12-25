@@ -275,9 +275,9 @@
       const btn = e.target.closest("button[data-pag]");
       if (!btn || btn.disabled) return;
       const v = btn.dataset.pag;
-      if (v === "anterior") irParaPagina(paginaAtual - 1, true);
-      else if (v === "proxima") irParaPagina(paginaAtual + 1, true);
-      else irParaPagina(parseInt(v, 10), true);
+      if (v === "anterior") irParaPagina(paginaAtual - 1);
+      else if (v === "proxima") irParaPagina(paginaAtual + 1);
+      else irParaPagina(parseInt(v, 10));
     });
   });
 
